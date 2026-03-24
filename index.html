@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Horse Trail: The Reprieve</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;overflow:hidden;font-family:Georgia,serif;}
+#c{display:block;width:100vw;height:100vh;}
+#vignette{
+  position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 48%,rgba(0,0,0,0.75) 100%);
+}
+#msg{
+  position:fixed;top:28px;left:50%;transform:translateX(-50%);
+  color:rgba(255,240,190,0.0);font-size:.88rem;font-style:italic;
+  letter-spacing:1px;text-align:center;pointer-events:none;
+  text-shadow:0 1px 8px rgba(0,0,0,1);
+  transition:opacity 2.5s;max-width:500px;line-height:1.7;
+}
+#discovery{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  color:rgba(255,240,190,0);font-size:1.05rem;font-style:italic;
+  letter-spacing:2px;text-align:center;pointer-events:none;
+  text-shadow:0 0 20px rgba(200,160,60,0.8),0 1px 8px rgba(0,0,0,1);
+  transition:opacity 3s;max-width:420px;line-height:1.8;
+  font-family:Georgia,serif;
+}
+#checklist{
+  position:fixed;top:18px;right:18px;
+  background:rgba(0,0,0,0.55);border:1px solid rgba(200,160,60,0.3);
+  border-radius:3px;padding:10px 14px;
+  color:rgba(255,240,190,0.7);font-size:.7rem;
+  letter-spacing:1px;line-height:2;
+  max-width:220px;
+}
+#checklist .ctitle{
+  color:rgba(200,160,60,0.9);font-size:.68rem;
+  letter-spacing:3px;border-bottom:1px solid rgba(200,160,60,0.2);
+  padding-bottom:4px;margin-bottom:5px;display:block;
+}
+.citem{transition:color .5s,text-decoration .5s;}
+.citem.found{color:rgba(150,220,120,0.8);text-decoration:line-through;}
+#ui{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+  color:rgba(255,240,200,0.38);font-size:.68rem;letter-spacing:2px;
+  text-align:center;pointer-events:none;
+  text-shadow:0 1px 4px rgba(0,0,0,.9);
+}
+#sound-btn{
+  position:fixed;top:18px;left:18px;
+  background:rgba(0,0,0,0.5);border:1px solid rgba(255,240,200,0.25);
+  color:rgba(255,240,200,0.55);font-size:.68rem;letter-spacing:1px;
+  padding:5px 12px;cursor:pointer;border-radius:2px;font-family:Georgia,serif;
+  transition:all .2s;
+}
+#sound-btn:hover{color:rgba(255,240,200,0.9);}
+/* Ending screen */
+#ending{
+  position:fixed;inset:0;background:rgba(0,0,0,0);
+  display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:20px;padding:40px;
+  transition:background 4s;
+}
+#ending.show{background:rgba(10,6,2,0.97);}
+#ending-text{
+  color:rgba(255,240,190,0);font-size:1rem;font-style:italic;
+  text-align:center;max-width:480px;line-height:2;letter-spacing:.5px;
+  transition:opacity 4s;
+}
+#ending-text.show{color:rgba(255,240,190,0.85);}
+</style>
+</head>
+<body>
+<div id="title-screen">
+  <div id="title-main">Horse Trail: The Reprieve</div>
+  <div id="title-sub">life is a memory, it has been there all along. it is yours to find</div>
+  <div id="title-start">— click anywhere to begin —</div>
+</div>
+<style>
+#title-screen{
+  position:fixed;inset:0;z-index:100;
+  background:rgba(8,5,2,0.96);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:18px;padding:30px;
+  transition:opacity 2.5s;
+}
+#title-screen.fade{opacity:0;pointer-events:none;}
+#title-main{
+  font-family:Georgia,serif;
+  color:rgba(200,160,60,0.92);
+  font-size:clamp(1.6rem,5vw,2.8rem);
+  letter-spacing:4px;text-align:center;
+  text-shadow:0 0 40px rgba(200,160,60,0.3);
+  font-style:italic;
+}
+#title-sub{
+  color:rgba(220,205,175,0.6);
+  font-family:Georgia,serif;
+  font-style:italic;
+  font-size:clamp(.8rem,2.2vw,1rem);
+  letter-spacing:2px;text-align:center;
+  max-width:420px;line-height:1.9;
+}
+#title-start{
+  color:rgba(200,160,60,0.35);
+  font-family:Georgia,serif;
+  font-size:.7rem;letter-spacing:3px;
+  margin-top:14px;
+  animation:titleBlink 2.5s ease-in-out infinite;
+}
+@keyframes titleBlink{0%,100%{opacity:.3}50%{opacity:.7}}
+</style>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="msg">Horse Trail: The Reprieve</div>
+<div id="discovery"></div>
+<div id="checklist">
+  <span class="ctitle">— THINGS TO FIND —</span>
+  <div class="citem" id="c-waterfall">◦ The waterfall</div>
+  <div class="citem" id="c-pipe">◦ The drainage pipe</div>
+  <div class="citem" id="c-fairy">◦ The forest fairy</div>
+  <div class="citem" id="c-dune">◦ The sand dune</div>
+  <div class="citem" id="c-hay">◦ The hay bales</div>
+  <div class="citem" id="c-vine">◦ The vine swing</div>
+  <div class="citem" id="c-intersection">◦ The intersection</div>
+  <div class="citem" id="c-home">◦ Find your way home</div>
+</div>
+<div id="ui">WASD — MOVE &nbsp;|&nbsp; DRAG or CLICK to look &nbsp;|&nbsp; EXPLORE EVERYTHING</div>
+<button id="sound-btn" onclick="toggleSound()">♪ SOUND ON</button>
+<div id="ending">
+  <div id="ending-text"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════
+//  SCENE
+// ═══════════════════════════════════════════════
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,0.1,700);
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+camera.position.set(0,1.7,0);
+
+scene.fog=new THREE.FogExp2(0xb07838,0.013);
+scene.background=new THREE.Color(0xc07830);
+
+// ═══════════════════════════════════════════════
+//  SKY
+// ═══════════════════════════════════════════════
+scene.add(new THREE.Mesh(
+  new THREE.SphereGeometry(500,32,16),
+  new THREE.ShaderMaterial({
+    side:THREE.BackSide,
+    vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`
+      varying vec3 vP;
+      void main(){
+        float t=clamp((vP.y+60.)/220.,0.,1.);
+        vec3 col=mix(mix(vec3(1.,.65,.2),vec3(.88,.45,.15),smoothstep(0.,.15,t)),vec3(.22,.18,.38),smoothstep(.15,1.,t));
+        gl_FragColor=vec4(col,1.);
+      }
+    `
+  })
+));
+
+// ═══════════════════════════════════════════════
+//  LIGHTING
+// ═══════════════════════════════════════════════
+const sun=new THREE.DirectionalLight(0xffaa44,2.3);
+sun.position.set(-60,28,-80);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.near=1;sun.shadow.camera.far=350;
+sun.shadow.camera.left=-160;sun.shadow.camera.right=160;
+sun.shadow.camera.top=120;sun.shadow.camera.bottom=-120;
+sun.shadow.bias=-0.001;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffbb66,0x221428,0.55));
+scene.add(Object.assign(new THREE.DirectionalLight(0xff9933,0.28),{position:new THREE.Vector3(60,10,80)}));
+
+// ═══════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════
+const rng=(a,b)=>a+Math.random()*(b-a);
+
+// ═══════════════════════════════════════════════
+//  GROUND
+// ═══════════════════════════════════════════════
+const gGeo=new THREE.PlaneGeometry(800,800,120,120);
+const gPos=gGeo.attributes.position;
+for(let i=0;i<gPos.count;i++){
+  const x=gPos.getX(i),z=gPos.getZ(i);
+  gPos.setY(i,Math.sin(x*.07)*.2+Math.cos(z*.06)*.15+(Math.random()-.5)*.08);
+}
+gGeo.computeVertexNormals();
+const ground=new THREE.Mesh(gGeo,new THREE.MeshLambertMaterial({color:0x3a4e1e}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+
+// ═══════════════════════════════════════════════
+//  TRAIL (very long, gentle meander)
+// ═══════════════════════════════════════════════
+const trailGeo=new THREE.PlaneGeometry(3.0,900,1,140);
+const tPos=trailGeo.attributes.position;
+for(let i=0;i<tPos.count;i++){
+  const z=tPos.getZ(i);
+  tPos.setX(i,tPos.getX(i)+Math.sin(z*.015)*.5+Math.sin(z*.04)*.2);
+}
+trailGeo.computeVertexNormals();
+const trailMesh=new THREE.Mesh(trailGeo,new THREE.MeshLambertMaterial({color:0x7a5e32}));
+trailMesh.rotation.x=-Math.PI/2;trailMesh.position.y=0.012;scene.add(trailMesh);
+// ruts
+for(let s of [-1,1]){
+  const r=new THREE.Mesh(new THREE.PlaneGeometry(.18,900),new THREE.MeshLambertMaterial({color:0x5a4020}));
+  r.rotation.x=-Math.PI/2;r.position.set(s*1.4,.013,0);scene.add(r);
+}
+
+// ═══════════════════════════════════════════════
+//  TREES
+// ═══════════════════════════════════════════════
+const tMats={
+  trunk:new THREE.MeshLambertMaterial({color:0x3a2510}),
+  trunk2:new THREE.MeshLambertMaterial({color:0x4a3218}),
+  cols:[
+    new THREE.MeshLambertMaterial({color:0xcc4400}),
+    new THREE.MeshLambertMaterial({color:0xdd7700}),
+    new THREE.MeshLambertMaterial({color:0x993300}),
+    new THREE.MeshLambertMaterial({color:0x776600}),
+    new THREE.MeshLambertMaterial({color:0xbb5500}),
+    new THREE.MeshLambertMaterial({color:0xaa2200}),
+    new THREE.MeshLambertMaterial({color:0x228822}),
+    new THREE.MeshLambertMaterial({color:0x336622}),
+  ]
+};
+function makeTree(x,z,s){
+  s=s||rng(.6,1.3);
+  const g=new THREE.Group();
+  const trH=rng(3,6)*s;
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.07*s,.16*s,trH,6),Math.random()<.5?tMats.trunk:tMats.trunk2);
+  trunk.position.y=trH/2;trunk.castShadow=true;g.add(trunk);
+  const col=tMats.cols[Math.floor(Math.random()*tMats.cols.length)];
+  const layers=2+Math.floor(Math.random()*3);
+  for(let i=0;i<layers;i++){
+    const r=(1.5-i*.25)*s+rng(-.1,.3);
+    const h=(1.4+rng(0,.7))*s;
+    const geo=Math.random()<.6?new THREE.ConeGeometry(r,h,6+Math.floor(rng(0,4))):new THREE.SphereGeometry(r*.8,7,5);
+    const leaf=new THREE.Mesh(geo,col);
+    leaf.position.y=trH+i*(h*.48)+rng(-.1,.1);
+    leaf.rotation.y=rng(0,Math.PI*2);leaf.castShadow=true;g.add(leaf);
+  }
+  g.position.set(x,0,z);g.rotation.y=rng(0,Math.PI*2);
+  return g;
+}
+// Dense tree walls
+for(let z=-420;z<420;z+=rng(1.8,4.5)){
+  for(let row=0;row<5;row++){
+    const bx=rng(2.2,4.5)+row*rng(2.5,4.5);
+    scene.add(makeTree(-bx,z+rng(-1.5,1.5)));
+    if(Math.random()<.5) scene.add(makeTree(-bx-rng(.5,2.5),z+rng(-2,2),rng(.4,.9)));
+    scene.add(makeTree(bx,z+rng(-1.5,1.5)));
+    if(Math.random()<.5) scene.add(makeTree(bx+rng(.5,2.5),z+rng(-2,2),rng(.4,.9)));
+  }
+}
+for(let i=0;i<700;i++){
+  const s=Math.random()<.5?-1:1;
+  scene.add(makeTree(s*rng(24,90),rng(-420,420),rng(.5,1.6)));
+}
+// Light shafts
+const shaftMat=new THREE.MeshBasicMaterial({color:0xffcc66,transparent:true,opacity:.035,depthWrite:false,side:THREE.DoubleSide});
+for(let i=0;i<20;i++){
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.15+Math.random()*.3,.8+Math.random()*.5,9,6,1,true),shaftMat.clone());
+  shaft.position.set(rng(-1.2,1.2),5,rng(-200,200));
+  scene.add(shaft);
+}
+
+// ═══════════════════════════════════════════════
+//  FALLEN LEAVES
+// ═══════════════════════════════════════════════
+const lCols=[0xcc4400,0xdd7700,0x993300,0x776600,0xbb5500,0xaa3300];
+function addLeaves(count,xRange,zRange){
+  for(let i=0;i<count;i++){
+    const col=lCols[Math.floor(Math.random()*lCols.length)];
+    const l=new THREE.Mesh(new THREE.PlaneGeometry(rng(.1,.32),rng(.08,.22)),new THREE.MeshLambertMaterial({color:col,side:THREE.DoubleSide}));
+    l.rotation.x=-Math.PI/2+rng(-.2,.2);l.rotation.z=rng(0,Math.PI*2);
+    l.position.set(rng(-xRange,xRange),.014,rng(-zRange,zRange));
+    scene.add(l);
+  }
+}
+addLeaves(600,1.3,300);
+addLeaves(900,18,350);
+
+// ═══════════════════════════════════════════════
+//  FENCE & HORSES (first stretch west)
+// ═══════════════════════════════════════════════
+const postM=new THREE.MeshLambertMaterial({color:0x6a5030});
+const railM=new THREE.MeshLambertMaterial({color:0x7a5a38});
+for(let z=-90;z<90;z+=2.4){
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.2,.12),postM);
+  post.position.set(-20,.6,z);post.castShadow=true;scene.add(post);
+  if(z<88) for(let h of [.38,.82]){
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,2.42),railM);
+    rail.position.set(-20,h,z+1.2);scene.add(rail);
+  }
+}
+function makeHorse(x,z,col){
+  const mat=new THREE.MeshLambertMaterial({color:col||0x5a3010});
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.65,.75,1.55),mat);body.position.y=1.15;g.add(body);
+  const neck=new THREE.Mesh(new THREE.BoxGeometry(.28,.7,.28),mat);neck.position.set(0,1.65,.68);neck.rotation.x=-.35;g.add(neck);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.22,.28,.52),mat);head.position.set(0,2.05,1.05);g.add(head);
+  for(let [lx,lz] of [[-.24,-.48],[-.24,.48],[.24,-.48],[.24,.48]]){
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(.13,.78,.13),mat);leg.position.set(lx,.38,lz);g.add(leg);
+  }
+  g.position.set(x,0,z);g.rotation.y=rng(0,Math.PI*2);return g;
+}
+scene.add(makeHorse(-28,-55,0x5a3010));scene.add(makeHorse(-34,-22,0x8a6040));
+scene.add(makeHorse(-30,12,0x3a2008));scene.add(makeHorse(-26,45,0x6a4820));
+
+// ═══════════════════════════════════════════════
+//  PARKING AREA & SIGNS
+// ═══════════════════════════════════════════════
+const pkg=new THREE.Mesh(new THREE.PlaneGeometry(18,14),new THREE.MeshLambertMaterial({color:0x5a5448}));
+pkg.rotation.x=-Math.PI/2;pkg.position.set(10,.009,0);scene.add(pkg);
+
+function makeSign(x,z,rotY,lines){
+  const g=new THREE.Group();
+  const signPost=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1.8,6),new THREE.MeshLambertMaterial({color:0x5a4020}));
+  signPost.position.set(x,.9,z);scene.add(signPost);
+  const board=new THREE.Mesh(new THREE.BoxGeometry(.9,.44,.055),new THREE.MeshLambertMaterial({color:0x8a6a30}));
+  board.position.set(x,1.72,z);board.rotation.y=rotY||0;scene.add(board);
+  const cv=document.createElement('canvas');cv.width=256;cv.height=128;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#7a5c22';ctx.fillRect(0,0,256,128);
+  ctx.strokeStyle='#c9a050';ctx.lineWidth=3;ctx.strokeRect(4,4,248,120);
+  ctx.fillStyle='#f0d880';ctx.font='bold 14px Georgia';ctx.textAlign='center';
+  lines.forEach((l,i)=>ctx.fillText(l,128,32+i*26));
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(.88,.42),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
+  face.position.set(x,1.72,z+.033*(Math.cos(rotY||0)));
+  face.rotation.y=rotY||0;scene.add(face);
+}
+makeSign(2.2,12,.2,['BIKE & FOOT TRAFFIC','NO MOTORIZED VEHICLES','Town Trail — Est. 1988']);
+makeSign(-2,-85,-.15,['TRAIL CONTINUES ↑','NORTH  2.1 MI','FOOT & CYCLE ONLY']);
+makeSign(18,55,-Math.PI/2+.1,['NO TRESPASSING','PRIVATE FARM PROPERTY']);
+makeSign(-18,-40,Math.PI/2-.1,['PRIVATE PROPERTY','PLEASE STAY ON TRAIL']);
+
+// ═══════════════════════════════════════════════
+//  INTERSECTION (z = -160, branching east)
+// ═══════════════════════════════════════════════
+// East branch trail
+const branchGeo=new THREE.PlaneGeometry(2.8,120,1,30);
+const branchMesh=new THREE.Mesh(branchGeo,new THREE.MeshLambertMaterial({color:0x7a5e32}));
+branchMesh.rotation.x=-Math.PI/2;branchMesh.rotation.z=Math.PI/2;
+branchMesh.position.set(60,.012,-160);scene.add(branchMesh);
+// Intersection sign
+makeSign(.5,-158,.1,['TRAIL JUNCTION','↑ NORTH  ← EAST LOOP']);
+
+// ═══════════════════════════════════════════════
+//  WATERFALL (z=-200, west of trail ~15 units)
+// ═══════════════════════════════════════════════
+function makeWaterfall(){
+  const g=new THREE.Group();
+  // Rock face
+  const rockM=new THREE.MeshLambertMaterial({color:0x4a4038});
+  const face=new THREE.Mesh(new THREE.BoxGeometry(5,4,1.2),rockM);face.position.set(0,2,0);g.add(face);
+  // Rock base/pool
+  const pool=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.8,.3,12),new THREE.MeshLambertMaterial({color:0x2a3a4a}));
+  pool.position.y=.15;g.add(pool);
+  // Water plane falling
+  const waterM=new THREE.MeshBasicMaterial({color:0x88bbdd,transparent:true,opacity:.7,side:THREE.DoubleSide});
+  const water=new THREE.Mesh(new THREE.PlaneGeometry(.8,3.5),waterM);
+  water.position.set(0,1.8,.62);g.add(water);
+  // Mist
+  for(let i=0;i<8;i++){
+    const mist=new THREE.Mesh(new THREE.SphereGeometry(rng(.3,.7),6,5),new THREE.MeshBasicMaterial({color:0xaaccdd,transparent:true,opacity:.08}));
+    mist.position.set(rng(-1.5,1.5),rng(.1,1.2),rng(-.5,1.5));
+    mist.userData.phase=Math.random()*Math.PI*2;
+    g.add(mist);
+  }
+  // Surrounding rocks
+  for(let i=0;i<6;i++){
+    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rng(.2,.5)),rockM);
+    rock.position.set(rng(-2.5,2.5),0,rng(-1,2));rock.rotation.set(rng(0,1),rng(0,2),rng(0,1));
+    g.add(rock);
+  }
+  g.position.set(-15,0,-200);g.rotation.y=.4;
+  return g;
+}
+const waterfallGroup=makeWaterfall();
+scene.add(waterfallGroup);
+
+// ═══════════════════════════════════════════════
+//  DRAINAGE PIPE (z=120, east side, off trail ~20)
+// ═══════════════════════════════════════════════
+function makePipe(){
+  const g=new THREE.Group();
+  const concreteM=new THREE.MeshLambertMaterial({color:0x888070,side:THREE.BackSide});
+  const pipe=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,18,16,1,true),concreteM);
+  pipe.rotation.z=Math.PI/2;pipe.position.set(0,.9,0);g.add(pipe);
+  // outer rim
+  const rimM=new THREE.MeshLambertMaterial({color:0x666055});
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.1,.08,8,16),rimM);
+  rim.rotation.y=Math.PI/2;rim.position.set(-9,.9,0);g.add(rim);
+  const rim2=rim.clone();rim2.position.set(9,.9,0);g.add(rim2);
+  // shallow water in bottom
+  const waterM=new THREE.MeshBasicMaterial({color:0x3a5a4a,transparent:true,opacity:.6});
+  const waterFloor=new THREE.Mesh(new THREE.PlaneGeometry(18,.8),waterM);
+  waterFloor.rotation.x=-Math.PI/2;waterFloor.position.set(0,.08,0);g.add(waterFloor);
+  // moss/dark inside
+  const inside=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,18,16,1,true),new THREE.MeshLambertMaterial({color:0x2a3020,side:THREE.BackSide}));
+  inside.rotation.z=Math.PI/2;inside.position.set(0,.9,0);g.add(inside);
+  g.position.set(22,.1,120);g.rotation.y=.15;
+  return g;
+}
+scene.add(makePipe());
+// Small path leading to pipe
+const pipePath=new THREE.Mesh(new THREE.PlaneGeometry(1.2,22),new THREE.MeshLambertMaterial({color:0x6a5030}));
+pipePath.rotation.x=-Math.PI/2;pipePath.rotation.z=Math.PI/2-.15;
+pipePath.position.set(11,.011,120);scene.add(pipePath);
+
+// ═══════════════════════════════════════════════
+//  GRAFFITI FAIRY inside pipe
+// ═══════════════════════════════════════════════
+function makeFairyMural(){
+  const cv=document.createElement('canvas');cv.width=512;cv.height=512;
+  const ctx=cv.getContext('2d');
+  // dark concrete background
+  ctx.fillStyle='#2a2820';ctx.fillRect(0,0,512,512);
+  // spray paint style — layered glows
+  function sprayGlow(x,y,r,col,a){
+    const grad=ctx.createRadialGradient(x,y,0,x,y,r);
+    grad.addColorStop(0,col.replace(')',`,${a})`).replace('rgb','rgba'));
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  // background glow
+  sprayGlow(256,280,160,'rgb(40,180,80)',.18);
+  sprayGlow(256,260,100,'rgb(120,255,120)',.12);
+  // fairy body
+  ctx.strokeStyle='rgba(180,255,140,0.9)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.ellipse(256,300,18,30,0,0,Math.PI*2);ctx.stroke();
+  // head
+  ctx.beginPath();ctx.arc(256,258,20,0,Math.PI*2);ctx.stroke();
+  // wings — swept back organic shapes
+  ctx.strokeStyle='rgba(100,220,255,0.75)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(256,275);ctx.bezierCurveTo(210,240,170,260,155,230);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(256,275);ctx.bezierCurveTo(185,255,160,280,145,265);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(256,275);ctx.bezierCurveTo(302,240,342,260,357,230);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(256,275);ctx.bezierCurveTo(327,255,352,280,367,265);ctx.stroke();
+  // hair
+  ctx.strokeStyle='rgba(255,200,80,0.8)';ctx.lineWidth=2;
+  for(let i=0;i<8;i++){
+    ctx.beginPath();ctx.moveTo(248+i*2,242);
+    ctx.bezierCurveTo(240+i*3,220,230+i*4,210,225+i*5,195);ctx.stroke();
+  }
+  // glow dots / sparkles
+  ctx.fillStyle='rgba(200,255,200,0.9)';
+  for(let i=0;i<20;i++){
+    const sx=180+Math.random()*152,sy=180+Math.random()*200;
+    const sr=Math.random()*2.5+.5;
+    ctx.beginPath();ctx.arc(sx,sy,sr,0,Math.PI*2);ctx.fill();
+  }
+  // text — faint, like someone wrote it long ago
+  ctx.fillStyle='rgba(140,220,140,0.55)';
+  ctx.font='italic 18px Georgia';ctx.textAlign='center';
+  ctx.fillText('you found her',256,390);
+  ctx.font='italic 13px Georgia';
+  ctx.fillStyle='rgba(140,220,140,0.35)';
+  ctx.fillText('she has always been here',256,414);
+
+  const tex=new THREE.CanvasTexture(cv);
+  const mural=new THREE.Mesh(
+    new THREE.PlaneGeometry(1.9,1.9),
+    new THREE.MeshBasicMaterial({map:tex,transparent:true})
+  );
+  // Position inside the pipe
+  mural.position.set(22,.85,120);
+  mural.rotation.y=Math.PI/2+.15;
+  return mural;
+}
+scene.add(makeFairyMural());
+
+// ═══════════════════════════════════════════════
+//  SAND DUNE (z=80, east side ~25 units)
+// ═══════════════════════════════════════════════
+function makeSandDune(){
+  const g=new THREE.Group();
+  const sandM=new THREE.MeshLambertMaterial({color:0xd4b870});
+  const dune=new THREE.Mesh(new THREE.SphereGeometry(5,12,8),sandM);
+  dune.scale.set(1.4,.55,1.1);dune.position.y=0;g.add(dune);
+  // smaller secondary dune
+  const dune2=new THREE.Mesh(new THREE.SphereGeometry(3,10,7),sandM);
+  dune2.scale.set(1.1,.4,1);dune2.position.set(3.5,-.2,2);g.add(dune2);
+  // sand scattered
+  for(let i=0;i<30;i++){
+    const grain=new THREE.Mesh(new THREE.SphereGeometry(rng(.1,.3),4,3),sandM);
+    grain.position.set(rng(-5,5),-.2,rng(-4,4));g.add(grain);
+  }
+  g.position.set(28,0,80);
+  return g;
+}
+scene.add(makeSandDune());
+// Path to dune
+const dunePath=new THREE.Mesh(new THREE.PlaneGeometry(1.4,26),new THREE.MeshLambertMaterial({color:0x7a6232}));
+dunePath.rotation.x=-Math.PI/2;dunePath.rotation.z=Math.PI/2+.1;
+dunePath.position.set(14,.011,80);scene.add(dunePath);
+
+// ═══════════════════════════════════════════════
+//  HAY BALES (z=-100, east side ~22 units)
+// ═══════════════════════════════════════════════
+function makeHayBale(x,z,rot){
+  const mat=new THREE.MeshLambertMaterial({color:0xc8a030});
+  const g=new THREE.Group();
+  const bale=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,1.6,10),mat);
+  bale.rotation.z=Math.PI/2;bale.position.y=1.1;g.add(bale);
+  // bands
+  const bandM=new THREE.MeshLambertMaterial({color:0x8a6010});
+  for(let bx of [-.4,0,.4]){
+    const band=new THREE.Mesh(new THREE.TorusGeometry(1.12,.04,6,14),bandM);
+    band.rotation.z=Math.PI/2;band.position.set(bx,1.1,0);g.add(band);
+  }
+  g.position.set(x,0,z);g.rotation.y=rot||0;return g;
+}
+scene.add(makeHayBale(24,-100,.2));
+scene.add(makeHayBale(27.5,-103,-.1));
+scene.add(makeHayBale(22,-105,.15));
+scene.add(makeHayBale(26,-108,-.05));
+// Stack one on top
+const topBale=makeHayBale(25,-101.5,.1);
+topBale.position.y=2.2;scene.add(topBale);
+// Path to hay
+const hayPath=new THREE.Mesh(new THREE.PlaneGeometry(1.2,22),new THREE.MeshLambertMaterial({color:0x6a5020}));
+hayPath.rotation.x=-Math.PI/2;hayPath.rotation.z=Math.PI/2-.1;
+hayPath.position.set(12,.011,-102);scene.add(hayPath);
+
+// ═══════════════════════════════════════════════
+//  VINE SWING (z=-250, west ~12 units, over small creek)
+// ═══════════════════════════════════════════════
+function makeVineSwing(){
+  const g=new THREE.Group();
+  // Creek
+  const creekM=new THREE.MeshLambertMaterial({color:0x3a5a6a});
+  const creek=new THREE.Mesh(new THREE.PlaneGeometry(3,8),creekM);
+  creek.rotation.x=-Math.PI/2;creek.position.set(0,.02,0);g.add(creek);
+  creek.receiveShadow=true;
+  // Big tree trunk
+  const trunkM=new THREE.MeshLambertMaterial({color:0x3a2510});
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,9,7),trunkM);
+  trunk.position.set(-1.5,4.5,0);trunk.castShadow=true;g.add(trunk);
+  // Canopy
+  const leafM=new THREE.MeshLambertMaterial({color:0xaa3300});
+  const canopy=new THREE.Mesh(new THREE.SphereGeometry(2.8,8,6),leafM);
+  canopy.position.set(-1.5,9.5,0);canopy.castShadow=true;g.add(canopy);
+  // Vine rope
+  const vineMat=new THREE.MeshLambertMaterial({color:0x4a6020});
+  const vine=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,5.5,5),vineMat);
+  vine.position.set(0,7,0);vine.rotation.z=.12;g.add(vine);
+  // Knot/handle
+  const knot=new THREE.Mesh(new THREE.SphereGeometry(.14,6,5),new THREE.MeshLambertMaterial({color:0x5a4020}));
+  knot.position.set(.3,4.3,0);g.add(knot);
+  g.position.set(-12,0,-250);g.rotation.y=.3;
+  return g;
+}
+scene.add(makeVineSwing());
+// Path to vine
+const vinePath=new THREE.Mesh(new THREE.PlaneGeometry(1.2,12),new THREE.MeshLambertMaterial({color:0x5a4820}));
+vinePath.rotation.x=-Math.PI/2;vinePath.rotation.z=Math.PI/2+.3;
+vinePath.position.set(-6,.011,-250);scene.add(vinePath);
+
+// ═══════════════════════════════════════════════
+//  OLD FARM EQUIPMENT (east, sparse)
+// ═══════════════════════════════════════════════
+function makeEquip(x,z){
+  const mat=new THREE.MeshLambertMaterial({color:0x3a3020});
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2,1,3.2),mat);body.position.y=.75;g.add(body);
+  const wM=new THREE.MeshLambertMaterial({color:0x1a1a18});
+  for(let [wx,wz] of [[-.85,-1.1],[.85,-1.1],[-1,1.1],[1,1.1]]){
+    const w=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.18,10),wM);
+    w.rotation.z=Math.PI/2;w.position.set(wx,.5,wz);g.add(w);
+  }
+  g.position.set(x,0,z);g.rotation.y=rng(0,Math.PI);return g;
+}
+scene.add(makeEquip(32,30));scene.add(makeEquip(38,70));scene.add(makeEquip(30,150));
+
+// ═══════════════════════════════════════════════
+//  HOME (z=320 — far north end of trail)
+// ═══════════════════════════════════════════════
+function makeHome(){
+  const g=new THREE.Group();
+  const wallM=new THREE.MeshLambertMaterial({color:0xe8d8b8});
+  const roofM=new THREE.MeshLambertMaterial({color:0x5a3a28});
+  const winM=new THREE.MeshBasicMaterial({color:0xffcc88,transparent:true,opacity:.85});
+  const trimM=new THREE.MeshLambertMaterial({color:0xc8b890});
+
+  // Main house body
+  const house=new THREE.Mesh(new THREE.BoxGeometry(9,4.5,7),wallM);house.position.y=2.25;g.add(house);
+  // Roof
+  const roofGeo=new THREE.ConeGeometry(6.5,2.8,4);
+  const roof=new THREE.Mesh(roofGeo,roofM);roof.position.y=5.7;roof.rotation.y=Math.PI/4;g.add(roof);
+  // Porch
+  const porch=new THREE.Mesh(new THREE.BoxGeometry(4,3,2.5),wallM);porch.position.set(0,1.5,4.75);g.add(porch);
+  const porchRoof=new THREE.Mesh(new THREE.BoxGeometry(4.5,.15,3),roofM);porchRoof.position.set(0,3.08,4.75);g.add(porchRoof);
+  // Porch steps
+  const step1=new THREE.Mesh(new THREE.BoxGeometry(2.4,.2,1),new THREE.MeshLambertMaterial({color:0xc8b890}));
+  step1.position.set(0,.1,6.5);g.add(step1);
+  const step2=step1.clone();step2.position.set(0,.3,6);g.add(step2);
+  // Windows — warm glow
+  const winPositions=[[-2.5,2.8,3.51],[2.5,2.8,3.51],[-2.5,2.8,-3.51],[2.5,2.8,-3.51],[-4.51,2.8,0],[4.51,2.8,0]];
+  winPositions.forEach(([wx,wy,wz])=>{
+    const w=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.1),winM.clone());
+    w.position.set(wx,wy,wz);
+    if(Math.abs(wz)>3) w.rotation.y=wz>0?0:Math.PI;
+    else w.rotation.y=wx>0?Math.PI/2:-Math.PI/2;
+    g.add(w);
+    // Window glow point light
+    const wLight=new THREE.PointLight(0xffaa44,.6,6);
+    wLight.position.set(wx,wy,wz*.85);g.add(wLight);
+  });
+  // Front door
+  const door=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.8),new THREE.MeshLambertMaterial({color:0x5a3a18}));
+  door.position.set(0,1.1,6.01);g.add(door);
+  // TV flicker light (living room window)
+  const tvLight=new THREE.PointLight(0x8899cc,.4,5);
+  tvLight.position.set(-2.5,2.8,3.2);
+  tvLight.userData.isTv=true;g.add(tvLight);
+  // Chimney
+  const chimney=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,2),roofM);chimney.position.set(1.5,6.5,0);g.add(chimney);
+  // Driveway
+  const drive=new THREE.Mesh(new THREE.PlaneGeometry(4,12),new THREE.MeshLambertMaterial({color:0x5a5040}));
+  drive.rotation.x=-Math.PI/2;drive.position.set(0,.008,12);g.add(drive);
+  g.position.set(0,0,320);
+  return g;
+}
+const homeGroup=makeHome();
+scene.add(homeGroup);
+
+// Mailbox at end of drive
+function makeMailbox(){
+  const g=new THREE.Group();
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,.9,5),new THREE.MeshLambertMaterial({color:0x4a3820}));
+  post.position.y=.45;g.add(post);
+  const box=new THREE.Mesh(new THREE.BoxGeometry(.3,.22,.4),new THREE.MeshLambertMaterial({color:0x5a5a6a}));
+  box.position.y=.95;g.add(box);
+  g.position.set(2.2,0,312);return g;
+}
+scene.add(makeMailbox());
+
+// ═══════════════════════════════════════════════
+//  SQUIRRELS
+// ═══════════════════════════════════════════════
+const squirrels=[];
+function makeSq(x,z){
+  const mat=new THREE.MeshLambertMaterial({color:0x7a5030});
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.12,6,5),mat);body.position.y=.18;g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.085,6,5),mat);head.position.set(0,.32,.1);g.add(head);
+  const tail=new THREE.Mesh(new THREE.TorusGeometry(.1,.035,5,8,Math.PI),mat);
+  tail.position.set(0,.22,-.12);tail.rotation.x=Math.PI/2;g.add(tail);
+  g.position.set(x,0,z);
+  g.userData={baseX:x,baseZ:z,phase:Math.random()*Math.PI*2,speed:rng(.4,1.2),fleeDist:5,fled:false,vx:0,vz:0};
+  return g;
+}
+for(let i=0;i<14;i++){
+  const s=Math.random()<.5?-1:1;
+  const sq=makeSq(s*rng(2,8),rng(-200,200));
+  scene.add(sq);squirrels.push(sq);
+}
+
+// ═══════════════════════════════════════════════
+//  BIRDS
+// ═══════════════════════════════════════════════
+const birds=[];
+for(let i=0;i<9;i++){
+  const mat=new THREE.MeshBasicMaterial({color:0x2a1a08,side:THREE.DoubleSide});
+  const g=new THREE.Group();
+  for(let s of [-1,1]){
+    const geo=new THREE.BufferGeometry();
+    const v=new Float32Array([0,0,0,s*.35,.1,0,s*.18,-.05,0]);
+    geo.setAttribute('position',new THREE.BufferAttribute(v,3));
+    g.add(new THREE.Mesh(geo,mat));
+  }
+  g.position.set(rng(-20,20),rng(8,18),rng(-200,200));
+  g.userData={vx:rng(-1.5,1.5),vy:rng(-.1,.1),vz:rng(-2,2),flapPhase:Math.random()*Math.PI*2,flapSpeed:rng(3,6)};
+  scene.add(g);birds.push(g);
+}
+
+// ═══════════════════════════════════════════════
+//  DISCOVERY ZONES
+// ═══════════════════════════════════════════════
+const discoveries={
+  waterfall:{pos:{x:-15,z:-200},radius:8,found:false,id:'c-waterfall',msg:'You found the waterfall.\nThe sound was there before you saw it.\nSit with it a minute.'},
+  pipe:{pos:{x:22,z:120},radius:5,found:false,id:'c-pipe',msg:'A drainage pipe.\nBig enough to walk through.\nNot always a good idea — but you already know that.'},
+  fairy:{pos:{x:22,z:120},radius:3,found:false,id:'c-fairy',msg:'On the inside wall of the pipe,\nsomeone painted a forest fairy.\nShe has been here a long time.'},
+  dune:{pos:{x:28,z:80},radius:6,found:false,id:'c-dune',msg:'The sand dune.\nYou can jump from up there.\nSomething about the drop never gets old.'},
+  hay:{pos:{x:25,z:-103},radius:7,found:false,id:'c-hay',msg:'Hay bales.\nYou can climb them.\nYou can jump off.\nThat\'s just what they\'re for.'},
+  vine:{pos:{x:-12,z:-250},radius:7,found:false,id:'c-vine',msg:'The vine swing.\nOver the little creek.\nYou know what to do.'},
+  intersection:{pos:{x:0,z:-160},radius:5,found:false,id:'c-intersection',msg:'The trail splits here.\nYou feel the pull of both directions\nat once.'},
+};
+
+function checkDiscoveries(){
+  const px=camera.position.x,pz=camera.position.z;
+  Object.keys(discoveries).forEach(key=>{
+    const d=discoveries[key];
+    if(d.found) return;
+    const dx=px-d.pos.x,dz=pz-d.pos.z;
+    if(Math.sqrt(dx*dx+dz*dz)<d.radius){
+      d.found=true;
+      const el=document.getElementById(d.id);
+      if(el){el.classList.add('found');el.textContent='✓ '+el.textContent.replace('◦ ','');}
+      showDiscovery(d.msg);
+      checkCompletion();
+    }
+  });
+  // Home proximity — only after all discoveries found
+  if(!homeReached&&allFound){
+    const hdx=px-0,hdz=pz-320;
+    if(Math.sqrt(hdx*hdx+hdz*hdz)<10) triggerHomecoming();
+  } else if(!homeReached&&!allFound){
+    const hdx=px-0,hdz=pz-320;
+    if(Math.sqrt(hdx*hdx+hdz*hdz)<10){
+      showDiscovery('The house is right there. But something tells you — not quite done yet.');
+    }
+  }
+}
+
+let discoveryTimeout=null;
+function showDiscovery(msg){
+  const el=document.getElementById('discovery');
+  el.textContent=msg;
+  el.style.transition='opacity 3s';
+  el.style.opacity='1';
+  if(discoveryTimeout) clearTimeout(discoveryTimeout);
+  discoveryTimeout=setTimeout(()=>{el.style.opacity='0';},6000);
+}
+
+// ═══════════════════════════════════════════════
+//  COMPLETION CHECK
+// ═══════════════════════════════════════════════
+let homeReached=false;
+let allFound=false;
+function checkCompletion(){
+  const total=Object.keys(discoveries).length;
+  const found=Object.values(discoveries).filter(d=>d.found).length;
+  if(found>=total-1) allFound=true; // all except home
+  // Hint toward home when everything found
+  if(allFound&&!homeReached){
+    setTimeout(()=>{
+      showMsg("The light is going amber-deep now. Time to head back.\nMom's probably got the TV on.");
+    },3000);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  HOMECOMING ENDING
+// ═══════════════════════════════════════════════
+function triggerHomecoming(){
+  homeReached=true;
+  const hEl=document.getElementById('c-home');
+  if(hEl){hEl.classList.add('found');hEl.textContent='✓ Find your way home';}
+  // Fade to ending
+  setTimeout(()=>{
+    const ending=document.getElementById('ending');
+    const endText=document.getElementById('ending-text');
+    ending.style.display='flex';
+    setTimeout(()=>{
+      ending.classList.add('show');
+      setTimeout(()=>{
+        endText.classList.add('show');
+        endText.innerHTML=`
+          The back door.<br>
+          Shoes off on the mat.<br><br>
+          The TV is already on — Treasure Island.<br>
+          The couch is warm. Mom doesn't look up<br>
+          but she moves her feet to make room.<br><br>
+          Outside, the trail is still there in the dark.<br>
+          The waterfall keeps going.<br>
+          The fairy is in the pipe.<br>
+          The horses are in for the night.<br><br>
+          The day happened.<br>
+          All of it.<br><br>
+          <span style="font-size:.8rem;color:rgba(200,160,60,0.6);letter-spacing:3px">you fall asleep before the credits</span>
+        `;
+      },1500);
+    },200);
+  },800);
+}
+
+// ═══════════════════════════════════════════════
+//  AUDIO
+// ═══════════════════════════════════════════════
+let audioCtx=null,soundOn=false,windGain=null;
+function initAudio(){audioCtx=new(window.AudioContext||window.webkitAudioContext)();}
+
+function makeWhiteNoise(){
+  if(!audioCtx)return;
+  const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*4,audioCtx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);
+  const src=audioCtx.createBufferSource();src.buffer=buf;src.loop=true;
+  // Very narrow bandpass — just the breathy part of wind
+  const bp=audioCtx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=200;bp.Q.value=0.15;
+  const lp=audioCtx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=400;
+  const g=audioCtx.createGain();g.gain.value=0.045;
+  windGain=g;
+  // Slow swell
+  const lfo=audioCtx.createOscillator();lfo.frequency.value=0.07;
+  const lfoG=audioCtx.createGain();lfoG.gain.value=0.02;
+  lfo.connect(lfoG);lfoG.connect(g.gain);lfo.start();
+  src.connect(bp);bp.connect(lp);lp.connect(g);g.connect(audioCtx.destination);
+  src.start();
+}
+
+function makeBirdCall(){
+  if(!audioCtx||!soundOn)return;
+  const types=[
+    ()=>{
+      for(let t of [0,.13]){
+        const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+        o.type='sine';o.frequency.setValueAtTime(2100+Math.random()*900,audioCtx.currentTime+t);
+        o.frequency.linearRampToValueAtTime(1700+Math.random()*400,audioCtx.currentTime+t+.09);
+        g.gain.setValueAtTime(0,audioCtx.currentTime+t);
+        g.gain.linearRampToValueAtTime(.038,audioCtx.currentTime+t+.012);
+        g.gain.linearRampToValueAtTime(0,audioCtx.currentTime+t+.11);
+        o.connect(g);g.connect(audioCtx.destination);
+        o.start(audioCtx.currentTime+t);o.stop(audioCtx.currentTime+t+.15);
+      }
+    },
+    ()=>{
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      const lfo=audioCtx.createOscillator(),lfoG=audioCtx.createGain();
+      lfo.frequency.value=14+Math.random()*7;lfoG.gain.value=200;
+      lfo.connect(lfoG);lfoG.connect(o.frequency);
+      o.type='sine';o.frequency.value=1500+Math.random()*700;
+      g.gain.setValueAtTime(0,audioCtx.currentTime);
+      g.gain.linearRampToValueAtTime(.032,audioCtx.currentTime+.05);
+      g.gain.linearRampToValueAtTime(0,audioCtx.currentTime+.42);
+      o.connect(g);g.connect(audioCtx.destination);
+      lfo.start();o.start();o.stop(audioCtx.currentTime+.48);
+    }
+  ];
+  types[Math.floor(Math.random()*types.length)]();
+}
+
+function makeWaterfallSound(){
+  if(!audioCtx||!soundOn)return;
+  // Check proximity to waterfall
+  const dx=camera.position.x-(-15),dz=camera.position.z-(-200);
+  const dist=Math.sqrt(dx*dx+dz*dz);
+  if(dist>30)return;
+  const vol=Math.max(0,.08*(1-dist/30));
+  const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*.5,audioCtx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);
+  const src=audioCtx.createBufferSource();src.buffer=buf;
+  const bp=audioCtx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=800;bp.Q.value=0.3;
+  const g=audioCtx.createGain();g.gain.value=vol;
+  src.connect(bp);bp.connect(g);g.connect(audioCtx.destination);
+  src.start();
+}
+
+function scheduleAudio(){
+  if(!soundOn)return;
+  setTimeout(()=>{makeBirdCall();scheduleAudio();},5000+Math.random()*14000);
+}
+function scheduleWaterfall(){
+  if(!soundOn)return;
+  setTimeout(()=>{makeWaterfallSound();scheduleWaterfall();},2000);
+}
+
+function startSounds(){
+  if(!audioCtx)initAudio();
+  makeWhiteNoise();
+  setTimeout(makeBirdCall,1800);
+  scheduleAudio();
+  scheduleWaterfall();
+}
+function stopSounds(){if(windGain)windGain.gain.value=0;}
+function toggleSound(){
+  soundOn=!soundOn;
+  document.getElementById('sound-btn').textContent=soundOn?'♪ SOUND OFF':'♪ SOUND ON';
+  if(soundOn)startSounds(); else stopSounds();
+}
+
+// ═══════════════════════════════════════════════
+//  AMBIENT MESSAGES
+// ═══════════════════════════════════════════════
+const msgEl=document.getElementById('msg');
+const msgs=[
+  "The horses don't look up.\nThey've seen kids walk this trail before.",
+  "Somewhere in the trees, a squirrel watches you decide which way to go.",
+  "The light is doing that thing. The October thing.\nYou'll spend the rest of your life trying to describe it.",
+  "A cyclist passes with a nod.\nYou give one back.\nThat's the whole conversation.",
+  "The corn has gone dry and golden.\nIt rattles like it's trying to tell you something.",
+  "You could keep walking.\nThe path just goes.",
+  "The gravel sounds right under your feet.\nExactly right.",
+  "Somewhere not too far from here,\nsomeone very safe is in a small room\nwith two beds and an old computer.",
+  "There is more to find.\nThere is always more to find if you look.",
+  "The trail curves north and keeps going.\nThat has always been its nature.",
+];
+let msgIdx=0;
+setTimeout(()=>{msgEl.style.opacity='0';},6000);
+function showMsg(txt){
+  msgEl.style.transition='opacity 2.5s';
+  if(txt)msgEl.textContent=txt;
+  else msgEl.textContent=msgs[msgIdx++%msgs.length];
+  msgEl.style.opacity='0.7';
+  setTimeout(()=>{msgEl.style.opacity='0';},6500);
+}
+setTimeout(()=>{ function loop(){showMsg();setTimeout(loop,22000+Math.random()*18000);} loop(); },14000);
+
+// ═══════════════════════════════════════════════
+//  MOUSE LOOK
+// ═══════════════════════════════════════════════
+const canvas=document.getElementById('c');
+let yaw=0,pitch=0,dragging=false,lastX=0,lastY=0;
+canvas.addEventListener('click',()=>canvas.requestPointerLock());
+document.addEventListener('mousemove',e=>{
+  if(document.pointerLockElement===canvas){
+    yaw-=e.movementX*.0024;pitch-=e.movementY*.0024;
+    pitch=Math.max(-Math.PI/2.2,Math.min(Math.PI/2.2,pitch));
+  }
+});
+canvas.addEventListener('mousedown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;});
+document.addEventListener('mouseup',()=>{dragging=false;});
+document.addEventListener('mousemove',e=>{
+  if(dragging&&document.pointerLockElement!==canvas){
+    yaw-=(e.clientX-lastX)*.0038;pitch-=(e.clientY-lastY)*.0038;
+    pitch=Math.max(-Math.PI/2.2,Math.min(Math.PI/2.2,pitch));
+    lastX=e.clientX;lastY=e.clientY;
+  }
+});
+const keys={};
+document.addEventListener('keydown',e=>{keys[e.code]=true;});
+document.addEventListener('keyup',e=>{keys[e.code]=false;});
+
+// ═══════════════════════════════════════════════
+//  LOOP
+// ═══════════════════════════════════════════════
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  if(homeReached)return;
+  const dt=Math.min(clock.getDelta(),.05);
+  const t=clock.elapsedTime;
+
+  // Camera
+  const qY=new THREE.Quaternion();qY.setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
+  const qP=new THREE.Quaternion();qP.setFromAxisAngle(new THREE.Vector3(1,0,0),pitch);
+  camera.quaternion.copy(qY).multiply(qP);
+
+  // Move
+  const spd=5;
+  const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const move=new THREE.Vector3();
+  if(keys['KeyW']||keys['ArrowUp'])   move.addScaledVector(fwd,1);
+  if(keys['KeyS']||keys['ArrowDown']) move.addScaledVector(fwd,-1);
+  if(keys['KeyA']||keys['ArrowLeft']) move.addScaledVector(right,-1);
+  if(keys['KeyD']||keys['ArrowRight'])move.addScaledVector(right,1);
+  const moving=move.length()>0;
+  if(moving){move.normalize();camera.position.addScaledVector(move,spd*dt);}
+  camera.position.y=1.7+(moving?Math.sin(t*4.8)*.038:0);
+
+  // Squirrels
+  squirrels.forEach(sq=>{
+    const dx=camera.position.x-sq.position.x,dz=camera.position.z-sq.position.z;
+    if(Math.sqrt(dx*dx+dz*dz)<sq.userData.fleeDist&&!sq.userData.fled){
+      sq.userData.fled=true;
+      const a=Math.atan2(dz,dx)+Math.PI;
+      sq.userData.vx=Math.cos(a)*6;sq.userData.vz=Math.sin(a)*6;
+      setTimeout(()=>{sq.userData.fled=false;sq.userData.vx=0;sq.userData.vz=0;sq.position.set(sq.userData.baseX,0,sq.userData.baseZ);},2800);
+    }
+    if(sq.userData.fled){sq.position.x+=sq.userData.vx*dt;sq.position.z+=sq.userData.vz*dt;}
+    else{sq.position.y=Math.abs(Math.sin(t*sq.userData.speed+sq.userData.phase))*.04;sq.rotation.y=Math.sin(t*.4+sq.userData.phase)*.3;}
+  });
+
+  // Birds
+  birds.forEach(b=>{
+    b.position.x+=b.userData.vx*dt;
+    b.position.y+=b.userData.vy*dt+Math.sin(t*b.userData.flapSpeed+b.userData.flapPhase)*.015;
+    b.position.z+=b.userData.vz*dt;
+    b.children.forEach((w,i)=>{w.rotation.z=Math.sin(t*b.userData.flapSpeed+b.userData.flapPhase)*(i===0?.4:-.4);});
+    if(Math.abs(b.position.z)>300)b.position.z=-b.position.z*.9;
+    if(Math.abs(b.position.x)>45)b.userData.vx*=-1;
+    if(b.position.y<6||b.position.y>22)b.userData.vy*=-1;
+  });
+
+  // Waterfall mist animate
+  waterfallGroup.children.forEach(c=>{
+    if(c.userData&&c.userData.phase!==undefined){
+      c.position.y+=Math.sin(t*.8+c.userData.phase)*.003;
+    }
+  });
+
+  // TV flicker on home
+  homeGroup.children.forEach(c=>{
+    if(c.userData&&c.userData.isTv){
+      c.intensity=.3+Math.sin(t*8)*.06+Math.sin(t*13)*.04+Math.random()*.03;
+    }
+  });
+
+  // Sun gentle flicker
+  sun.intensity=2.3+Math.sin(t*.3)*.07+Math.sin(t*1.1)*.03;
+
+  checkDiscoveries();
+  renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+// Title screen dismiss
+const titleScreen = document.getElementById('title-screen');
+titleScreen.addEventListener('click', () => {
+  titleScreen.classList.add('fade');
+  setTimeout(() => { titleScreen.style.display = 'none'; }, 2600);
+});
+</script>
+</body>
+</html>
